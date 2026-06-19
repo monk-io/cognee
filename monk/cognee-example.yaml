@@ -1,0 +1,89 @@
+namespace: cognee
+
+example-postgres-db:
+  defines: runnable
+  inherits: postgresql/db-v17
+  metadata:
+    name: Cognee Example PostgreSQL
+    description: PostgreSQL metadata database used by the Cognee component example. It demonstrates composition with a catalog database package and is not part of the base component.
+    tags: postgres, metadata, example
+  variables:
+    db_user:
+      type: string
+      value: cognee
+      description: PostgreSQL user for the example Cognee metadata database.
+    db_name:
+      type: string
+      value: cognee_db
+      description: PostgreSQL database name for the example Cognee metadata database.
+    db_pass:
+      type: string
+      value: cognee-example-postgres-local-only
+      description: Sensitive PostgreSQL password used only by this self-contained local example. Production inheritors should override it with secret("postgres-password").
+
+example-api:
+  defines: runnable
+  inherits: cognee/base
+  metadata:
+    name: Cognee Component Example
+    description: Cognee API component wired to the catalog PostgreSQL package for metadata while keeping graph and vector stores file-backed for a minimal composition proof.
+    tags: cognee, component, example, postgres
+  variables:
+    environment:
+      type: string
+      value: local
+      description: Runs the API in local mode for the example deployment.
+    storage-volume-name:
+      type: string
+      value: cognee-example-postgres
+      description: Monk volume subdirectory for the example API persistent files.
+    db-provider:
+      type: string
+      value: postgres
+      description: Selects PostgreSQL as Cognee's metadata database provider.
+    db-host:
+      type: string
+      value: <- connection-hostname("postgres")
+      description: PostgreSQL hostname resolved from the Monk connection.
+    db-port:
+      type: int
+      value: <- connection-port("postgres")
+      description: PostgreSQL port resolved from the Monk connection.
+    db-username:
+      type: string
+      value: cognee
+      description: PostgreSQL username used by Cognee.
+    db-password:
+      type: string
+      value: cognee-example-postgres-local-only
+      description: Sensitive PostgreSQL password shared with the example database runnable.
+    host-port:
+      type: int
+      value: 18081
+      description: Local host port published for external HTTP verification of the component example.
+  services:
+    api:
+      container: api
+      protocol: tcp
+      port: <- $http-port
+      host-port: <- $host-port
+      description: Locally published Cognee API endpoint for verifying the component example.
+  depends:
+    wait-for:
+      runnables:
+        - cognee/example-postgres-db
+      timeout: 120
+  connections:
+    postgres:
+      runnable: cognee/example-postgres-db
+      service: postgres
+
+example:
+  defines: process-group
+  metadata:
+    name: Cognee Component Example
+    description: Minimal component example that composes Cognee with PostgreSQL for metadata persistence. Use this pattern to wire alternate catalog packages such as Neon, neo4j/db, chroma/chroma, or redis/stack in inheriting templates.
+    tags: cognee, example, component, postgres
+  runnable-list:
+    - cognee/example-postgres-db
+    - cognee/example-api

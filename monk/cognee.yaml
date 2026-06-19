@@ -1,0 +1,203 @@
+namespace: cognee
+
+base:
+  defines: runnable
+  metadata:
+    name: Cognee
+    description: |
+      Cognee API server for agent memory and knowledge graph workloads. The base
+      runnable is a reusable component and intentionally uses Cognee's file-backed
+      defaults: SQLite for metadata, LanceDB for vectors, and Ladybug/Kuzu for graph
+      storage. For external backing services, inherit this runnable and wire Monk
+      packages through connections: postgresql/db or Neon for metadata, neo4j/db for
+      graph storage, chroma/chroma for Chroma vector storage, or redis/stack when
+      configuring a Redis-backed vector/search setup.
+    tags: ai-memory, knowledge-graph, api, component
+  variables:
+    image-tag:
+      type: string
+      value: latest
+      description: Public Docker Hub tag for the cognee/cognee image.
+    http-port:
+      type: int
+      value: 8000
+      env: HTTP_PORT
+      description: Internal HTTP port used by the Cognee API process.
+    bind-address:
+      type: string
+      value: 0.0.0.0
+      env: BIND_ADDRESS
+      description: Address the API process binds to inside the container.
+    environment:
+      type: string
+      value: production
+      env: ENVIRONMENT
+      description: Runtime environment passed to Cognee's entrypoint.
+    debug:
+      type: string
+      value: "false"
+      env: DEBUG
+      description: Enables debug server behavior when set to true.
+    log-level:
+      type: string
+      value: INFO
+      env: LOG_LEVEL
+      description: Application log level.
+    cors-allowed-origins:
+      type: string
+      value: ""
+      env: CORS_ALLOWED_ORIGINS
+      description: Comma-separated allowed CORS origins. Keep empty until inheriting templates know their public origin.
+    llm-api-key:
+      type: string
+      value: ""
+      env: LLM_API_KEY
+      description: Sensitive optional LLM provider key. Set when inheriting with secret("llm-api-key") or another plain secret name before running LLM-backed ingestion.
+    jwt-secret:
+      type: string
+      value: <- random-uuid
+      env: FASTAPI_USERS_JWT_SECRET
+      description: Sensitive JWT signing secret generated for self-contained deployments. Production inheritors may override with secret("cognee-jwt-secret") or another plain secret name.
+    hash-api-key:
+      type: string
+      value: "True"
+      env: HASH_API_KEY
+      description: Hashes API keys before storage.
+    accept-local-file-path:
+      type: string
+      value: "False"
+      env: ACCEPT_LOCAL_FILE_PATH
+      description: Controls whether API users can submit local filesystem paths for ingestion.
+    allow-http-requests:
+      type: string
+      value: "True"
+      env: ALLOW_HTTP_REQUESTS
+      description: Controls whether Cognee may fetch HTTP URLs during ingestion.
+    allow-cypher-query:
+      type: string
+      value: "False"
+      env: ALLOW_CYPHER_QUERY
+      description: Controls whether Cypher query execution is exposed.
+    data-root-directory:
+      type: string
+      value: /data/data
+      env: DATA_ROOT_DIRECTORY
+      description: Persistent Cognee data directory mounted inside the container.
+    system-root-directory:
+      type: string
+      value: /data/system
+      env: SYSTEM_ROOT_DIRECTORY
+      description: Persistent Cognee system database directory mounted inside the container.
+    cache-root-directory:
+      type: string
+      value: /data/cache
+      env: CACHE_ROOT_DIRECTORY
+      description: Persistent Cognee cache directory mounted inside the container.
+    logs-root-directory:
+      type: string
+      value: /data/logs
+      env: COGNEE_LOGS_DIR
+      description: Persistent Cognee log directory mounted inside the container.
+    storage-volume-name:
+      type: string
+      value: cognee-base
+      description: Monk volume subdirectory for Cognee persistent files.
+    db-provider:
+      type: string
+      value: sqlite
+      env: DB_PROVIDER
+      description: Relational metadata database provider. Default sqlite keeps the base component self-contained.
+    db-name:
+      type: string
+      value: cognee_db
+      env: DB_NAME
+      description: Relational database name or SQLite database label.
+    db-host:
+      type: string
+      value: ""
+      env: DB_HOST
+      description: Relational database host supplied by an inheriting template when using an external database.
+    db-port:
+      type: string
+      value: ""
+      env: DB_PORT
+      description: Relational database port supplied by an inheriting template when using an external database.
+    db-username:
+      type: string
+      value: ""
+      env: DB_USERNAME
+      description: Relational database username supplied by an inheriting template when using an external database.
+    db-password:
+      type: string
+      value: ""
+      env: DB_PASSWORD
+      description: Sensitive relational database password. Inheriting templates should source it from a generated value or secret("db-password") using a plain secret name.
+    graph-database-provider:
+      type: string
+      value: ladybug
+      env: GRAPH_DATABASE_PROVIDER
+      description: Graph database provider. Default keeps graph storage file-backed in the persistent volume.
+    graph-dataset-database-handler:
+      type: string
+      value: ladybug
+      env: GRAPH_DATASET_DATABASE_HANDLER
+      description: Dataset graph handler matching the configured graph database provider.
+    graph-database-url:
+      type: string
+      value: ""
+      env: GRAPH_DATABASE_URL
+      description: Graph database URL supplied by an inheriting template when using Neo4j or another remote graph service.
+    graph-database-name:
+      type: string
+      value: ""
+      env: GRAPH_DATABASE_NAME
+      description: Graph database name supplied by an inheriting template when required by the provider.
+    graph-database-username:
+      type: string
+      value: ""
+      env: GRAPH_DATABASE_USERNAME
+      description: Graph database username supplied by an inheriting template when required by the provider.
+    graph-database-password:
+      type: string
+      value: ""
+      env: GRAPH_DATABASE_PASSWORD
+      description: Sensitive graph database password. Inheriting templates should source it from generated values or secret("graph-db-password") using a plain secret name.
+    vector-db-provider:
+      type: string
+      value: lancedb
+      env: VECTOR_DB_PROVIDER
+      description: Vector database provider. Default keeps vector storage file-backed in the persistent volume.
+    vector-dataset-database-handler:
+      type: string
+      value: lancedb
+      env: VECTOR_DATASET_DATABASE_HANDLER
+      description: Dataset vector handler matching the configured vector database provider.
+    vector-db-url:
+      type: string
+      value: ""
+      env: VECTOR_DB_URL
+      description: Vector database URL supplied by an inheriting template when using Chroma or another remote vector service.
+    vector-db-key:
+      type: string
+      value: ""
+      env: VECTOR_DB_KEY
+      description: Sensitive vector database API key. Inheriting templates should use secret("vector-db-key") or another plain secret name when auth is enabled.
+  containers:
+    api:
+      image: cognee/cognee
+      image-tag: <- $image-tag
+      restart: unless-stopped
+      paths:
+        - <- `${volume-path}/${storage-volume-name}:/data`
+  services:
+    api:
+      container: api
+      protocol: tcp
+      port: <- $http-port
+      description: Private Cognee HTTP API endpoint for Monk connections.
+  checks:
+    readiness:
+      code: <- `exec("api", "curl", "-fsS", "http://localhost:${http-port}/health") contains?("healthy")`
+      initialDelay: 20
+      period: 10
+      attempts: 24
