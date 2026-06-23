@@ -1,0 +1,73 @@
+namespace: cognee
+
+stack-api:
+  defines: runnable
+  inherits: cognee/base
+  metadata:
+    name: Cognee Stack API
+    description: Production-oriented Cognee API using file-backed defaults and an ingress route. It exposes only the authenticated HTTP API through Monk ingress and keeps persistent state in a Monk volume.
+    tags: cognee, stack, production, api
+  variables:
+    storage-volume-name:
+      type: string
+      value: cognee-stack
+      description: Monk volume subdirectory for production stack persistent files.
+    cors-allowed-origins:
+      type: string
+      value: ""
+      description: Production CORS origin allowlist. Inheriting deployments should set the public UI/API origin.
+  services:
+    api:
+      container: api
+      protocol: tcp
+      port: <- $http-port
+      ingress-routes:
+        web:
+          path-prefix: /
+      description: Cognee HTTP API exposed through Monk production ingress.
+
+stack-local-api:
+  defines: runnable
+  inherits: cognee/base
+  metadata:
+    name: Cognee Local Stack API
+    description: Local verification flavor of the Cognee standalone stack. It publishes a non-privileged host port because Monk ingress is not available on local targets.
+    tags: cognee, stack, local, api
+  variables:
+    environment:
+      type: string
+      value: local
+      description: Runs the API in local mode for local verification.
+    storage-volume-name:
+      type: string
+      value: cognee-stack-local
+      description: Monk volume subdirectory for local stack persistent files.
+    host-port:
+      type: int
+      value: 18080
+      description: Local host port published for external HTTP verification.
+  services:
+    api:
+      container: api
+      protocol: tcp
+      port: <- $http-port
+      host-port: <- $host-port
+      description: Locally published Cognee API endpoint for stack verification.
+
+stack:
+  defines: process-group
+  metadata:
+    name: Cognee Standalone Stack
+    description: Production-intended standalone Cognee deployment with persistent local stores and ingress-only HTTP exposure. It has no mandatory secrets; inheriting production deployments should override sensitive variables with plain-name secret(...) references where policy requires externally managed values.
+    tags: cognee, standalone, production, ai-memory
+  runnable-list:
+    - cognee/stack-api
+
+stack-local:
+  defines: process-group
+  metadata:
+    name: Cognee Standalone Stack Local
+    description: Local deployment flavor of the standalone Cognee stack with a published non-privileged HTTP port for external verification.
+    tags: cognee, standalone, local, ai-memory
+  runnable-list:
+    - cognee/stack-local-api
