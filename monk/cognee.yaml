@@ -98,10 +98,6 @@ base:
       value: /data/logs
       env: COGNEE_LOGS_DIR
       description: Persistent Cognee log directory mounted inside the container.
-    storage-volume-name:
-      type: string
-      value: cognee-base
-      description: Monk volume subdirectory for Cognee persistent files.
     db-provider:
       type: string
       value: sqlite
@@ -187,8 +183,12 @@ base:
       image: cognee/cognee
       image-tag: <- $image-tag
       restart: unless-stopped
-      paths:
-        - <- `${volume-path}/${storage-volume-name}:/data`
+      mounted-volumes:
+        cognee-data:
+          path: /data
+  volumes:
+    cognee-data:
+      kind: local
   services:
     api:
       container: api

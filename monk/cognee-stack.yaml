@@ -8,10 +8,6 @@ stack-api:
     description: Production-oriented Cognee API using file-backed defaults and an ingress route. It exposes only the authenticated HTTP API through Monk ingress and keeps persistent state in a Monk volume.
     tags: cognee, stack, production, api
   variables:
-    storage-volume-name:
-      type: string
-      value: cognee-stack
-      description: Monk volume subdirectory for production stack persistent files.
     cors-allowed-origins:
       type: string
       value: ""
@@ -38,10 +34,6 @@ stack-local-api:
       type: string
       value: local
       description: Runs the API in local mode for local verification.
-    storage-volume-name:
-      type: string
-      value: cognee-stack-local
-      description: Monk volume subdirectory for local stack persistent files.
     host-port:
       type: int
       value: 18080
