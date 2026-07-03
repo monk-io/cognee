@@ -33,10 +33,6 @@ example-api:
       type: string
       value: local
       description: Runs the API in local mode for the example deployment.
-    storage-volume-name:
-      type: string
-      value: cognee-example-postgres
-      description: Monk volume subdirectory for the example API persistent files.
     db-provider:
       type: string
       value: postgres
